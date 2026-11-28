@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Subscription Sync Engine</title>
+  <meta name="description" content="Stripe and RevenueCat webhooks reconciled into one entitlement: idempotent, order-safe, signature-verified.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="app.css">
+  <script src="theme.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap">
+    <div class="brand"><span class="brand-mark">$</span> Subscription Sync</div>
+    <span class="badge">Payments POC</span>
+    <div class="spacer"></div>
+    <a class="gh" href="https://github.com/anshulsonone/subscription-sync-engine" target="_blank" rel="noopener">GitHub ↗</a>
+    <button class="btn ghost theme-toggle" onclick="toggleTheme()" title="Toggle theme" aria-label="Toggle theme">◐</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <span class="eyebrow">From InfoRead's billing backend</span>
+    <h1>Three ways to pay. <span class="grad">One source of truth.</span></h1>
+    <p class="lead">Readers subscribe on the web (Stripe), on iPhone (App Store) or on Android (Google Play). Webhooks from
+      every provider land in a single entitlement record and are verified, deduplicated and ordered. Each delivery
+      below is a real signed HTTP request to this app's webhook endpoints.</p>
+  </section>
+
+  <div class="grid top">
+    <section class="card">
+      <div class="card-h"><h2>Scenarios</h2><span class="sub">Each one resets and replays a sequence of webhooks</span></div>
+      <div class="card-b"><div class="scenarios" id="scenarios"></div></div>
+      <div class="card-h" style="border-top:1px solid var(--border)"><h2>Send one event</h2></div>
+      <div class="card-b builder">
+        <div class="seg" id="provider">
+          <button data-v="stripe" class="active">Stripe</button><button data-v="revenuecat">RevenueCat</button>
+        </div>
+        <div class="fields">
+          <div><label class="lbl">Event</label><select id="type"></select></div>
+          <div id="storeWrap"><label class="lbl">Store</label><select id="store"><option value="APP_STORE">App Store</option><option value="PLAY_STORE">Google Play</option></select></div>
+          <div><label class="lbl">Plan</label><select id="plan"><option>monthly</option><option>yearly</option></select></div>
+          <div><label class="lbl">Happened (min ago)</label><input type="number" id="age" value="0" min="0"></div>
+        </div>
+        <div class="checks">
+          <label><input type="checkbox" id="tamper"> Forge it (bad signature / secret)</label>
+          <label id="capeWrap"><input type="checkbox" id="cape"> cancel_at_period_end</label>
+          <label id="sandboxWrap" hidden><input type="checkbox" id="sandbox"> Sandbox environment</label>
+        </div>
+        <div class="row" style="flex-wrap:wrap">
+          <button class="btn primary" id="sendBtn">Send webhook</button>
+          <button class="btn" id="redeliverBtn" title="Send the most recent event again with the same id">Re-deliver last</button>
+          <button class="btn ghost" id="resetBtn">Reset</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-h"><h2>Entitlement</h2><span class="sub mono">user_subscriptions/u-ana</span></div>
+      <div class="card-b" id="entitlement"></div>
+    </section>
+  </div>
+
+  <h3 class="section-title">Webhook deliveries <span class="faint" id="processed"></span></h3>
+  <section class="card"><div class="card-b" id="log"></div></section>
+
+  <h3 class="section-title">Distributed scheduler lock</h3>
+  <section class="card">
+    <div class="card-b">
+      <p class="muted" style="margin-top:0">Every replica runs the same cron. Without coordination, an autoscaled deployment sends the
+        daily digest once <i>per pod</i>. Each run claims <code>dailyDigest_&lt;date&gt;</code> with an atomic create-if-absent; exactly one pod wins.</p>
+      <div class="row race-controls">
+        <label class="lbl" style="margin:0">Pods <b id="podsVal">12</b></label>
+        <input type="range" id="pods" min="2" max="32" value="12">
+        <label class="tog"><input type="checkbox" id="useLock" checked> Use lock</label>
+        <button class="btn primary" id="raceBtn">Fire the cron</button>
+      </div>
+      <div id="race"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot wrap">Built by Anshul Sonone · Demo secrets only, nothing here touches a real payment provider.</footer>
+<script src="app.js"></script>
+</body>
+</html>
